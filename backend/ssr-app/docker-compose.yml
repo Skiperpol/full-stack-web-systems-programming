@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  ssr-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ssr-app-backend
+    restart: unless-stopped
+    networks:
+      - ssr-network
+    env_file:
+      - .env
+    depends_on:
+      - redis
+    volumes:
+      - ./staticfiles:/app/config/staticfiles
+      - ./media:/app/media
+    command: sh -c "python manage.py collectstatic --noinput --settings=config.settings && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 4"
+    expose:
+      - "8000"
+    ports:
+      -	"8000:8000"
+
+
+  celery:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ssr-app-celery
+    restart: unless-stopped
+    networks:
+      - ssr-network
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_started
+    command: celery -A config.celery_app worker --loglevel=info
+
+  celery-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ssr-app-celery-beat
+    restart: unless-stopped
+    networks:
+      - ssr-network
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_started
+    command: celery -A config.celery_app beat --loglevel=info
+
+
+  redis:
+    image: redis:7-alpine
+    container_name: ssr-app-redis
+    restart: unless-stopped
+    networks:
+      - ssr-network
+    volumes:
+      - redis_data:/data
+
+volumes:
+  redis_data:
+  static_volume:
+  media_volume:
+
+networks:
+  ssr-network:
+    driver: bridge

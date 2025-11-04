@@ -1,0 +1,29 @@
+Python Environment
+
+venv/
+env/
+pycache/
+*.pyc
+*.pyo
+*.pyd
+
+Operating System Files
+
+.DS_Store
+.git/
+.gitignore
+
+Testing & Linting
+
+.coverage
+.mypy_cache/
+.pytest_cache/
+
+Projektowe
+
+media/  # Chyba, że pliki media mają być wewnątrz kontenera
+
+Pliki środowiska
+
+.env
+.secrets

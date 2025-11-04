@@ -1,0 +1,55 @@
+server {
+    listen 80;
+    server_name _;
+
+    # ----------------------------------------------------
+    # 1. PRZEKIEROWANIE DO BACKENDU DJANGO (EC2-1)
+    # ----------------------------------------------------
+    location /api/django/ {
+        # Dodanie obsługi OPTIONS (CORS preflight) dla API
+        if ($request_method = 'OPTIONS') {
+            add_header 'Access-Control-Allow-Origin' '*' always;
+            add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, DELETE, OPTIONS' always;
+            add_header 'Access-Control-Allow-Headers' 'Origin, X-Requested-With, Content-Type, Accept, Authorization, Cache-Control, X-CSRFToken' always;
+            return 204;
+        }
+
+        # WAŻNE: Wstaw tutaj PRYWATNY IP Instancji EC2-1
+        proxy_pass http://${DJANGO_HOSTNAME}:8000/;
+        
+        # Standardowe nagłówki proxy
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    # ----------------------------------------------------
+    # 2. PRZEKIEROWANIE DO BACKENDU NESTJS (EC2-2)
+    # ----------------------------------------------------
+    location /api/nestjs/ {
+        # Dodanie obsługi OPTIONS (CORS preflight) dla API
+        if ($request_method = 'OPTIONS') {
+            add_header 'Access-Control-Allow-Origin' '*' always;
+            add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, DELETE, OPTIONS' always;
+            add_header 'Access-Control-Allow-Headers' 'Origin, X-Requested-With, Content-Type, Accept, Authorization, Cache-Control, X-CSRFToken' always;
+            return 204;
+        }
+
+        # WAŻNE: Wstaw tutaj PRYWATNY IP Instancji EC2-2
+        proxy_pass http://${NESTJS_HOSTNAME}:3000/;
+        
+        # Standardowe nagłówki proxy
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    # ----------------------------------------------------
+    # 3. SERWOWANIE REACTA (Domyślne żądania)
+    # ----------------------------------------------------
+    location / {
+        # Wskazuje na katalog, gdzie zostaną skopiowane pliki build/dist Reacta
+        root /usr/share/nginx/html; 
+        try_files $uri $uri/ /index.html;
+    }
+}
